@@ -1,0 +1,60 @@
+{
+  "convention": "p_cam = R_cam_lidar @ (p_lidar - t_cam_in_lidar)",
+  "frames": "lidar=os_lidar  camera=camera_color_optical_frame",
+  "seed_azimuth_deg": 180.0,
+  "R_cam_lidar": [
+    [
+      -0.0018336234281634489,
+      0.9999057485818792,
+      -0.013606313903309528
+    ],
+    [
+      0.13964440796325964,
+      -0.0132169855956284,
+      -0.9901135039056661
+    ],
+    [
+      -0.9902000187586921,
+      -0.003715540966892359,
+      -0.13960701130533862
+    ]
+  ],
+  "t_cam_in_lidar_m": [
+    -0.18093799638365873,
+    -0.014382679044227329,
+    -0.028942047764109115
+  ],
+  "rpy_cam_lidar_deg": [
+    -178.47547360386326,
+    81.97203325986864,
+    90.75228824357058
+  ],
+  "quat_cam_lidar_xyzw": [
+    0.5364210970573408,
+    0.5310893637463177,
+    -0.4678257148015843,
+    0.45971251333601676
+  ],
+  "refine_rotvec_deg": [
+    8.026442843813994,
+    0.15949802856688142,
+    -0.7709743458945407
+  ],
+  "intrinsics": {
+    "fx": 835.1669,
+    "fy": 835.2072,
+    "cx": 639.3729,
+    "cy": 363.1763,
+    "w": 1280,
+    "h": 720,
+    "distortion_plumb_bob": [
+      0.113033,
+      -0.324241,
+      -0.000173,
+      -0.000237,
+      0.250058
+    ]
+  },
+  "note": "Target-free solve by structural edge alignment over 12 scan/image pairs spanning run 2. Not a metrology-grade calibration; validate visually before trusting it.",
+  "elapsed_s": 4.5
+}

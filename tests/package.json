@@ -1,0 +1,13 @@
+{
+  "name": "hudson-map-tests",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node sources_test.mjs"
+  },
+  "license": "ISC",
+  "description": "Offline tests for the map viewer data reader",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  },
+  "private": true
+}

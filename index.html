@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hudson Esplanade — True Colour</title>
+<link rel="stylesheet" href="build/potree/potree.css">
+<link rel="stylesheet" href="libs/jquery-ui/jquery-ui.min.css">
+<link rel="stylesheet" href="libs/openlayers3/ol.css">
+<link rel="stylesheet" href="libs/spectrum/spectrum.css">
+<link rel="stylesheet" href="libs/jstree/themes/mixed/style.css">
+<style>
+  html,body{margin:0;height:100%;background:#0b0d10;overflow:hidden}
+  #potree_render_area{position:absolute;inset:0}
+  #hud{position:absolute;top:12px;left:12px;z-index:50;
+       font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#dfe4ea;
+       background:rgba(14,17,21,.86);border:1px solid #2a313b;border-radius:8px;
+       padding:12px 14px;backdrop-filter:blur(6px);width:264px}
+  #hud h1{margin:0 0 9px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#8fb8ff}
+  #hud .r{display:flex;justify-content:space-between;gap:12px;margin:2px 0}
+  #hud .k{color:#8c96a3}
+  #hud label{display:block;margin:10px 0 2px;color:#8c96a3}
+  #hud input[type=range]{width:100%}
+  #hud .row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  #hud button{background:#1b2129;border:1px solid #38414e;color:#dfe4ea;border-radius:5px;
+              padding:5px 8px;font:11.5px ui-monospace,monospace;cursor:pointer}
+  #hud button:hover{border-color:#5a93ff;color:#fff}
+  #hud hr{border:0;border-top:1px solid #262d36;margin:11px 0 3px}
+  #load{position:absolute;inset:0;display:grid;place-items:center;z-index:99;
+        background:#0b0d10;color:#8fb8ff;font:14px ui-monospace,monospace}
+</style>
+<!-- lab-strip -->
+<style>
+  /* Logo strip, from the old map site. The track holds the set twice and moves by
+     exactly -50%, one whole set including its trailing gap, so the loop has no seam. */
+  .lab-brand{background:#F2F5F6;border:1px solid rgba(0,0,0,.10);border-radius:3px;
+    padding:9px 0;box-shadow:0 2px 14px rgba(0,0,0,.45);overflow:hidden;
+    width:clamp(160px,24vw,252px);pointer-events:auto;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+  .lab-track{display:flex;width:max-content;animation:lab-marquee 19s linear infinite}
+  .lab-track .set{display:flex;align-items:center;gap:26px;padding-right:26px}
+  .lab-track img{display:block;height:30px;width:auto;flex:0 0 auto}
+  .lab-brand:hover .lab-track{animation-play-state:paused}
+  @keyframes lab-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){
+    .lab-track{animation:none}
+    .lab-brand{width:auto;max-width:252px;overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
+  /* on the same dark glass as the viewers' panels, so it reads over a busy cloud
+     and over a light start screen alike */
+  .lab-credit{font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#c3ccd6;
+    background:rgba(14,17,21,.78);border-radius:3px;padding:2px 7px}
+  #lab-foot{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;
+    flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none}
+</style>
+<!-- /lab-strip -->
+</head>
+<body>
+<div id="potree_render_area"></div>
+<div id="load">loading octree…</div>
+<div id="hud">
+  <h1>Hudson Esplanade</h1>
+  <div class="r"><span class="k">points</span><span id="npts">…</span></div>
+  <div class="r"><span class="k">source</span><span id="csrc">…</span></div>
+  <div class="r"><span class="k">served by</span><span id="cdata">…</span></div>
+  <div class="r"><span class="k">extent</span><span id="cext">…</span></div>
+
+  <hr>
+  <label>walk the esplanade (1.1 km)</label>
+  <div class="row">
+    <button data-wp="0">south</button>
+    <button data-wp="1">·</button>
+    <button data-wp="2">mid</button>
+    <button data-wp="3">·</button>
+    <button data-wp="4">north</button>
+  </div>
+  <div class="row">
+    <button id="over">overview</button>
+    <button id="nav">nav: rail</button>
+  </div>
+  <div id="navhelp" style="margin-top:6px;font-size:11px;line-height:1.6;opacity:.75">
+    <b>W A S D</b> / <b>arrows</b> move &middot; <b>drag</b> look<br><b>PgUp / PgDn</b> up &amp; down &middot; <b>scroll</b> speed
+  </div>
+
+  <hr>
+  <label>point size <span id="psv">0.3</span></label>
+  <input id="ps" type="range" min="0.3" max="5" step="0.1" value="0.3">
+  <label>point budget <span id="pbv">60 M</span></label>
+  <input id="pb" type="range" min="1" max="60" step="1" value="60">
+  <div class="row">
+    <button id="edl">EDL: on</button>
+    <button id="mode">size: adaptive</button>
+    <button id="shape">shape: paraboloid</button>
+  </div>
+</div>
+
+<script src="libs/jquery/jquery-3.1.1.min.js"></script>
+<script src="libs/spectrum/spectrum.js"></script>
+<script src="libs/jquery-ui/jquery-ui.min.js"></script>
+<script src="libs/other/BinaryHeap.js"></script>
+<script src="libs/tween/tween.min.js"></script>
+<script src="libs/d3/d3.js"></script>
+<script src="libs/proj4/proj4.js"></script>
+<script src="libs/openlayers3/ol.js"></script>
+<script src="libs/i18next/i18next.js"></script>
+<script src="libs/jstree/jstree.js"></script>
+<script src="libs/three.js/build/three.js"></script>
+<script src="build/potree/potree.fcec608e.js"></script>
+<script src="libs/plasio/js/laslaz.js"></script>
+<script>
+// NOTE: never declare a top-level `const $` here -- it shadows window.$ for
+// every script on the page and Potree's viewer.js then hits it in the TDZ.
+const el = id => document.getElementById(id);
+
+// ------------------------------------------------------------ where the data comes from
+// Every byte range Potree asks for comes through window.potreeFetchRange
+// (hooked into build/potree/potree.<hash>.js; search "HUDSON PATCH"). Two sources, in order:
+//  1. this site. On GitHub Pages the 454 MB octree is split into 96 MiB parts
+//     (GitHub refuses files over 100 MiB) and stitched back together here.
+//     The bytes are identical: nothing is decimated.
+//  2. the Hugging Face dataset. It is asked ONCE per file for its CDN link,
+//     and pieces then go straight to the CDN. Asking Hugging Face for every
+//     piece, as Potree does by default, spent its 3,000-requests-per-5-minutes
+//     allowance within ten seconds of walking, after which nothing loaded.
+//     The CDN link expires after an hour; it is renewed five minutes early,
+//     and at once if the CDN refuses it.
+// A source that keeps failing rests and the other takes over; a piece is
+// retried, never handed to the decoder half-delivered. ?source=site or
+// ?source=hf pins one source, for testing.
+// ?cloud=<version> picks another cloud listed in clouds.json (see CLOUD_READY).
+const CLOUD_DEFAULT = "run2_clean3";
+const HF_ROOT = "https://huggingface.co/datasets/ASASLab/hudson-esplanade-pointcloud/resolve/main/";
+let PC_DIR = "pointclouds/run2_clean3/";
+let HF_DIR = HF_ROOT + "run2_clean3/";
+let RAIL_URL = "path.json";
+const PIN = new URLSearchParams(location.search).get("source");
+const PCSTAT = window.__pc = { site: 0, hf: 0, retries: 0, resolves: 0, rested: [] };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function readRange(url, a, z){
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const r = await fetch(url, { headers: { Range: `bytes=${a}-${z}` }, signal: ctl.signal });
+    if (r.status !== 206 && r.status !== 200)
+      throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status, rl: r.headers.get("RateLimit") });
+    let buf = await r.arrayBuffer();
+    if (r.status === 200) buf = buf.slice(a, z + 1);          // server ignored Range
+    if (buf.byteLength !== z - a + 1) throw new Error(`expected ${z - a + 1} bytes, got ${buf.byteLength}`);
+    return buf;
+  } finally { clearTimeout(timer); }
+}
+
+const SITE = {
+  key: "site", name: location.hostname.endsWith("github.io") ? "GitHub Pages" : "this computer",
+  layout: null, downUntil: 0, fails: 0,
+  init: () => fetch(PC_DIR + "parts.json").then(r => {
+    if (!r.ok) throw new Error(`parts.json HTTP ${r.status}`); return r.json(); }).then(j => { SITE.layout = j; }),
+  url: async f => PC_DIR + f,
+};
+const HF = {
+  key: "hf", name: "Hugging Face", downUntil: 0, fails: 0,
+  layout: { octree:    { chunk: Number.MAX_SAFE_INTEGER, files: ["octree.bin.png"] },
+            hierarchy: { chunk: Number.MAX_SAFE_INTEGER, files: ["hierarchy.bin.png"] } },
+  links: new Map(),
+  init: async () => {},
+  async url(f){
+    const L = this.links.get(f);
+    if (L && (L.pending || Date.now() < L.renewAt)) return L.pending || L.url;
+    const pending = (async () => {
+      PCSTAT.resolves++;
+      const r = await fetch(HF_DIR + f, { headers: { Range: "bytes=0-0" } });
+      if (r.status !== 206 && r.status !== 200)
+        throw Object.assign(new Error(`link HTTP ${r.status}`), { status: r.status, rl: r.headers.get("RateLimit") });
+      await r.arrayBuffer();
+      const exp = /[?&]Expires=(\d+)/.exec(r.url);
+      // Clamp the link's life to 1-55 min so a wrong clock on the visitor's
+      // machine can neither keep a dead link nor re-ask on every piece.
+      const life = exp ? Math.min(3300e3, Math.max(60e3, exp[1] * 1000 - Date.now() - 300e3)) : 1800e3;
+      this.links.set(f, { url: r.url, renewAt: Date.now() + life, born: Date.now() });
+      return r.url;
+    })();
+    this.links.set(f, { pending });
+    try { return await pending; } catch (e) { this.links.delete(f); throw e; }
+  },
+  forget(f){   // -> true if the link was old enough that expiry explains the refusal
+    const L = this.links.get(f); this.links.delete(f);
+    return !L || !L.born || Date.now() - L.born > 60e3;
+  },
+};
+const SOURCES = PIN === "hf" ? [HF] : PIN === "site" ? [SITE] : [SITE, HF];
+
+function showServing(){
+  const used = SOURCES.filter(s => PCSTAT[s.key] > 0).map(s => s.name);
+  const resting = SOURCES.filter(s => performance.now() < s.downUntil).map(s => s.name);
+  const t = (used.join(" + ") || "…") + (resting.length ? ` (${resting.join(", ")} resting)` : "");
+  const e = el("cdata"); if (e && e.textContent !== t) e.textContent = t;
+}
+function rest(s, ms, e){
+  s.downUntil = performance.now() + ms; s.fails = 0;
+  PCSTAT.rested.push(`${s.key}: ${e ? e.message : "?"}`.slice(0, 80));
+  console.warn(`[data] ${s.name}: ${e ? e.message : "failed"}; resting ${Math.round(ms / 1000)} s`);
+  showServing(); setTimeout(showServing, ms + 50);
+}
+async function ensureLayout(s){
+  if (s.layout) return true;
+  try { await (s.initP ||= s.init().finally(() => { s.initP = null; })); return !!s.layout; }
+  catch (e) { rest(s, 30000, e); return false; }
+}
+async function readFrom(s, kind, a, z){
+  const L = s.layout[kind], pieces = [];
+  for (let i = Math.floor(a / L.chunk); i < L.files.length && i * L.chunk <= z; i++){
+    const base = i * L.chunk;
+    pieces.push({ f: L.files[i], a: Math.max(a, base) - base, z: Math.min(z, base + L.chunk - 1) - base });
+  }
+  const bufs = await Promise.all(pieces.map(async p => {
+    const url = await s.url(p.f);
+    try { return await readRange(url, p.a, p.z); }
+    catch (e) { if (s.forget && [401, 403, 410].includes(e.status)) e.expired = s.forget(p.f); throw e; }
+  }));
+  if (bufs.length === 1) return bufs[0];
+  const out = new Uint8Array(z - a + 1); let o = 0;
+  for (const b of bufs){ out.set(new Uint8Array(b), o); o += b.byteLength; }
+  if (o !== out.length) throw new Error("stitched length mismatch");
+  return out.buffer;
+}
+window.potreeFetchRange = async (url, first, last) => {
+  const kind = /hierarchy\.bin/.test(url) ? "hierarchy" : "octree";
+  const a = Number(first), z = Number(last);
+  for (let attempt = 0; attempt < 12; attempt++){
+    const now = performance.now();
+    const s = SOURCES.find(s => now >= s.downUntil);
+    if (!s){   // every source is resting: wait for the first to come back
+      await sleep(Math.min(30000, Math.max(500, Math.min(...SOURCES.map(s => s.downUntil)) - now)));
+      continue;
+    }
+    if (!(await ensureLayout(s))) continue;
+    try {
+      const buf = await readFrom(s, kind, a, z);
+      s.fails = 0; if (PCSTAT[s.key]++ === 0) showServing();
+      return buf;
+    } catch (e) {
+      PCSTAT.retries++;
+      if (e.status === 429){ const t = /t=(\d+)/.exec(e.rl || ""); rest(s, t ? (+t[1] + 2) * 1000 : 60000, e); }
+      else if (e.expired) { /* CDN link aged out: renewed on the next try, not a failure */ }
+      else if (++s.fails >= 3) rest(s, 20000, e);
+      else await sleep(400 * s.fails);
+    }
+  }
+  throw new Error(`no source delivered ${kind} ${a}-${z}`);   // Potree retries the node later
+};
+// Which cloud: ?cloud=<version>, else clouds.json's default, else run2_clean3
+// exactly as before. A version lives in pointclouds/<version>/ (parts.json,
+// metadata.json, octree and hierarchy) and may name its own route ("route"); on
+// Hugging Face it is <version>/ with whole files. The desktop app (Gaussian-
+// Splatting/app) writes these when it builds or publishes a map.
+const CLOUD_READY = (async () => {
+  let reg = null;
+  try { const r = await fetch("clouds.json", { cache: "no-cache" }); if (r.ok) reg = await r.json(); }
+  catch (e) { /* no clouds.json: the default cloud */ }
+  const v = new URLSearchParams(location.search).get("cloud") || (reg && reg.default) || CLOUD_DEFAULT;
+  if (v === CLOUD_DEFAULT) return v;
+  const info = (reg && reg.versions && reg.versions[v]) || {};
+  PC_DIR = `pointclouds/${encodeURIComponent(v)}/`;
+  HF_DIR = info.hf || `${HF_ROOT}${encodeURIComponent(v)}/`;
+  if (info.route) RAIL_URL = PC_DIR + info.route;   // a version with its own route names it
+  return v;
+})();
+// metadata.json: first source that answers
+async function pickMetadata(){
+  await CLOUD_READY;
+  for (const s of SOURCES){
+    const url = (s === SITE ? PC_DIR : HF_DIR) + "metadata.json";
+    for (let i = 0; i < 2; i++){
+      try { const r = await fetch(url); if (r.ok){ await r.json(); return url; } } catch (e) {}
+      await sleep(800);
+    }
+    console.warn(`[data] ${s.name}: metadata.json unavailable`);
+  }
+  return PC_DIR + "metadata.json";
+}
+const viewer = new Potree.Viewer(el("potree_render_area"));
+viewer.setEDLEnabled(true);
+viewer.setEDLRadius(1.0);
+viewer.setEDLStrength(1.0);
+viewer.setFOV(60);
+viewer.setBackground("gradient");
+
+// PotreeConverter forces a CUBIC bounding box, whose centre for this ribbon of
+// data sits ~715 m away in empty sky. fitToScreen() aims there, which is why
+// zoom appears to stall. These waypoints are measured from the actual points.
+const WP = [
+  {p:[-145.2,-1035.7,1.9], l:[-140.0,-980.0,1.4]},
+  {p:[-113.3, -782.7,1.9], l:[-105.0,-730.0,1.4]},
+  {p:[ -63.1, -529.8,1.9], l:[ -55.0,-478.0,1.4]},
+  {p:[ -26.3, -276.9,1.9], l:[ -20.0,-225.0,1.4]},
+  {p:[  -1.4,  -23.9,1.9], l:[   2.0,  10.0,1.4]},
+];
+const CENTROID = [-75.0,-582.7,2.1];
+
+function goto(i){
+  const w = WP[i];
+  viewer.scene.view.position.set(...w.p);
+  viewer.scene.view.lookAt(new THREE.Vector3(...w.l));
+}
+function overview(){
+  viewer.scene.view.position.set(CENTROID[0]+260, CENTROID[1]-430, 340);
+  viewer.scene.view.lookAt(new THREE.Vector3(...CENTROID));
+}
+
+viewer.setPointBudget(+el("pb").value * 1e6);   // keep in step with the slider
+let PC = null;
+pickMetadata().then(META => Potree.loadPointCloud(META, "hudson", e => {
+  PC = e.pointcloud;
+  const m = PC.material;
+  const attrs = ((PC.pcoGeometry && PC.pcoGeometry.pointAttributes
+                  && PC.pcoGeometry.pointAttributes.attributes) || []).map(a => a.name);
+  console.log("point attributes:", attrs);
+  m.activeAttributeName = attrs.includes("rgba") ? "rgba"
+                        : attrs.includes("rgb")  ? "rgb" : "elevation";
+  console.log("using attribute:", m.activeAttributeName);
+  m.pointSizeType = Potree.PointSizeType.ADAPTIVE;
+  m.size  = +el("ps").value;
+  m.shape = Potree.PointShape.PARABOLOID;   // domes read as surfaces; squares read as tiles
+  viewer.scene.addPointCloud(PC);
+  stats(PC, META);
+  goto(0);                      // start inside the data, not at the cube centre
+  el("load").remove();
+}));
+
+function stats(pc, url){
+  // Read the real numbers from metadata.json. pcoGeometry.numPoints is
+  // undefined for octree-2.0 clouds, and its boundingBox is the padded CUBE
+  // (1093 m a side), not the data -- which is why this panel said
+  // "? points / 1093 x 1093 m".
+  el("csrc").textContent = url.split("/").slice(-2)[0];   // folder holding metadata.json, local or remote
+  fetch(url).then(r => r.json()).then(m => {
+    el("npts").textContent = (m.points / 1e6).toFixed(1) + " M";
+    // metadata has no tightBoundingBox; the real extent lives on the
+    // position attribute. boundingBox is the padded cube (1093^3).
+    const pa = (m.attributes || []).find(a => a.name === "position");
+    const bb = pa ? {min: pa.min, max: pa.max} : m.boundingBox;
+    el("cext").textContent = Math.round(bb.max[0] - bb.min[0]) + " x "
+                           + Math.round(bb.max[1] - bb.min[1]) + " x "
+                           + Math.round(bb.max[2] - bb.min[2]) + " m";
+    console.log("LOADED", url, m.points, "pts;  clouds in scene:",
+                viewer.scene.pointclouds.length);
+  }).catch(e => console.warn("metadata read failed", e));
+}
+
+// In rail mode the rail sets the camera every frame, so moving the camera
+// directly did nothing. Jump along the path instead: south is the start of
+// the long straight (84 m, after the U-turn); the others go to the path point
+// nearest their landmark.
+function nearestRailS(xy){
+  let best = 0, bd = Infinity;
+  RAIL.pos.forEach((q, k) => { const d = (q[0]-xy[0])**2 + (q[1]-xy[1])**2; if (d < bd){ bd = d; best = k; } });
+  return best * RAIL.step;
+}
+document.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
+  const i = +b.dataset.wp;
+  if (railOn && RAIL){
+    railS = i === 0 ? 84 : nearestRailS(WP[i].p); railYaw = 0; railPitch = 0;
+  } else goto(i);
+});
+el("over").onclick = () => {
+  if (railOn){ navMode = NAVS.findIndex(n => n[0] === "orbit"); applyNav(); }   // the overview is a bird's-eye view
+  overview();
+};
+
+
+// ---------------------------------------------------------------- rail mode
+// Free first-person flight is the wrong control scheme for a 1.1 km ribbon of
+// data: any downward tilt walks you through the ground, and there is nothing
+// to see off the path because nothing off the path was captured. So the
+// default is a RAIL -- the camera rides the trajectory the vehicle actually
+// drove, resampled to one point per metre from splat2/cameras.json, the same
+// track splat_fly.py follows when it renders the video.
+let RAIL = null, railS = 84 /* after the U-turn, where the long straight begins */, railYaw = 0, railPitch = 0, railEye = 0, railOn = false;
+const RAILSPD = 14;     // metres/sec held
+const TURNSPD = 1.5;    // radians/sec held
+const keysDown = Object.create(null);
+
+CLOUD_READY.then(() => fetch(RAIL_URL)).then(r => r.json()).then(d => {
+  RAIL = d;
+  el("railinfo") && (el("railinfo").textContent = d.n + " points · " + Math.round(d.length) + " m");
+}).catch(e => console.warn("path.json unavailable, rail disabled:", e.message));
+
+addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  keysDown[e.code] = true;
+  if (railOn && ["KeyW","KeyS","KeyA","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","PageUp","PageDown"].includes(e.code)) e.preventDefault();
+});
+addEventListener("keyup", e => { keysDown[e.code] = false; });
+
+function railPos(sMetres){
+  const n = RAIL.n, f = Math.max(0, Math.min(n - 1.001, sMetres / RAIL.step));
+  const i = Math.floor(f), t = f - i, a = RAIL.pos[i], b = RAIL.pos[Math.min(i + 1, n - 1)];
+  let ya = RAIL.yaw[i], yb = RAIL.yaw[Math.min(i + 1, n - 1)];
+  let dy = yb - ya; while (dy >  Math.PI) dy -= 2*Math.PI; while (dy < -Math.PI) dy += 2*Math.PI;
+  return { x: a[0]+(b[0]-a[0])*t, y: a[1]+(b[1]-a[1])*t, z: a[2]+(b[2]-a[2])*t, yaw: ya + dy*t };
+}
+
+let railLast = performance.now();
+function railStep(){
+  requestAnimationFrame(railStep);
+  if (!railOn || !RAIL) { railLast = performance.now(); return; }
+  const now = performance.now();
+  const dt = Math.min((now - railLast) / 1000, 0.1); railLast = now;
+  const ctrl = keysDown.ControlLeft || keysDown.ControlRight;
+
+  if (!ctrl){
+    if (keysDown.KeyW || keysDown.ArrowUp)    railS += RAILSPD * dt;
+    if (keysDown.KeyS || keysDown.ArrowDown)  railS -= RAILSPD * dt;
+    if (keysDown.KeyA || keysDown.ArrowLeft)  railYaw += TURNSPD * dt;
+    if (keysDown.KeyD || keysDown.ArrowRight) railYaw -= TURNSPD * dt;
+  } else {
+    // Ctrl + left/right: pivot on the spot, clockwise / anticlockwise.
+    if (keysDown.ArrowRight || keysDown.KeyD) railYaw -= TURNSPD * 1.6 * dt;
+    if (keysDown.ArrowLeft  || keysDown.KeyA) railYaw += TURNSPD * 1.6 * dt;
+  }
+  if (keysDown.PageUp)   railEye += 3 * dt;
+  if (keysDown.PageDown) railEye -= 3 * dt;
+  railEye = Math.max(-1.0, Math.min(40, railEye));
+  railS   = Math.max(0, Math.min(RAIL.length, railS));
+  railPitch = Math.max(-1.2, Math.min(1.2, railPitch));
+
+  const p = railPos(railS);
+  const yaw = p.yaw + railYaw, cp = Math.cos(railPitch);
+  const v = viewer.scene.view;
+  v.position.set(p.x, p.y, p.z + railEye);
+  v.lookAt(new THREE.Vector3(
+    p.x + Math.cos(yaw) * 10 * cp,
+    p.y + Math.sin(yaw) * 10 * cp,
+    p.z + railEye + Math.sin(railPitch) * 10));
+
+  const ri = el("railpos");
+  if (ri) ri.textContent = Math.round(railS) + " m of " + Math.round(RAIL.length);
+}
+requestAnimationFrame(railStep);
+
+// drag to look, only in rail mode
+(function(){
+  const dom = viewer.renderer.domElement;
+  let dragging = false, lx = 0, ly = 0;
+  dom.addEventListener("mousedown", e => { if (railOn && e.button === 0){ dragging = true; lx = e.clientX; ly = e.clientY; } });
+  addEventListener("mouseup", () => dragging = false);
+  addEventListener("mousemove", e => {
+    if (!dragging || !railOn) return;
+    railYaw   -= (e.clientX - lx) * 0.004;
+    railPitch -= (e.clientY - ly) * 0.004;
+    lx = e.clientX; ly = e.clientY;
+  });
+})();
+
+let navMode = 0;
+const NAVS = [["rail",  null],
+              ["walk",  () => viewer.fpControls],
+              ["orbit", () => viewer.orbitControls],
+              ["earth", () => viewer.earthControls]];
+const NAVHELP = {
+  rail:  "<b>W S</b> / <b>&uarr; &darr;</b> along the driven path<br><b>A D</b> / <b>&larr; &rarr;</b> turn &middot; <b>Ctrl + &larr; &rarr;</b> pivot in place<br><b>drag</b> look &middot; <b>PgUp / PgDn</b> rise &amp; drop<br><span id=\"railpos\">0 m</span> &middot; <span id=\"railinfo\">loading path</span>",
+  walk:  "<b>W A S D</b> / <b>arrows</b> walk &middot; <b>drag</b> look<br><b>PgUp / PgDn</b> rise &amp; drop &middot; <b>scroll</b> speed<br>lost? press <b>south</b> or <b>mid</b> to return",
+  orbit: "<b>drag</b> orbit &middot; <b>right-drag</b> pan &middot; <b>scroll</b> zoom",
+  earth: "<b>drag</b> pan the ground &middot; <b>scroll</b> zoom"
+};
+function applyNav(){
+  const [name, get] = NAVS[navMode];
+  railOn = (name === "rail");
+  // In rail mode Potree's own controls must not also move the camera, or the
+  // two fight each other every frame. Neutralise its keys and rotation and
+  // drive position/orientation ourselves.
+  const c = get ? get() : viewer.fpControls;
+  if (c) viewer.setControls(c);
+  if (viewer.fpControls){
+    viewer.fpControls.keys = railOn
+      ? {FORWARD:[],BACKWARD:[],LEFT:[],RIGHT:[],UP:[],DOWN:[]}
+      : {FORWARD:[87,38],BACKWARD:[83,40],LEFT:[65,37],RIGHT:[68,39],UP:[82,33],DOWN:[70,34]};
+    viewer.fpControls.rotationSpeed = railOn ? 0 : 200;
+  }
+  // Walking, not flying. Potree's FirstPersonControls sends you along the view
+  // direction, so any downward tilt drives the camera into the ground.
+  // lockElevation zeroes the z component of that direction, keeping forward
+  // and back horizontal at eye height; PgUp / PgDn remain the only way up.
+  if (viewer.fpControls) viewer.fpControls.lockElevation = (name === "walk");
+  viewer.setMoveSpeed(name === "walk" ? 3 : 8);
+  el("nav").textContent = "nav: " + name;
+  const h = el("navhelp"); if (h) h.innerHTML = NAVHELP[name] || "";
+}
+el("nav").onclick = () => { navMode = (navMode + 1) % NAVS.length; applyNav(); };
+applyNav();               // start in walk, not orbit
+
+el("ps").oninput = e => { const v=+e.target.value; el("psv").textContent=v.toFixed(1); if(PC) PC.material.size=v; };
+el("pb").oninput = e => { const v=+e.target.value; el("pbv").textContent=v+" M"; viewer.setPointBudget(v*1e6); };
+let edlOn = true;
+el("edl").onclick = () => { edlOn=!edlOn; viewer.setEDLEnabled(edlOn); el("edl").textContent="EDL: "+(edlOn?"on":"off"); };
+let adaptive = true;
+el("mode").onclick = () => {
+  adaptive = !adaptive;
+  if (PC) PC.material.pointSizeType = adaptive ? Potree.PointSizeType.ADAPTIVE : Potree.PointSizeType.FIXED;
+  el("mode").textContent = "size: " + (adaptive ? "adaptive" : "fixed");
+};
+</script>
+<!-- lab-strip -->
+<div id="lab-foot">
+  <div class="lab-credit">survey &copy; ASAS Labs</div>
+  <div class="lab-brand"><div class="lab-track">
+    <div class="set">
+      <img src="logos/asas_t.png" alt="ASAS Labs">
+      <img src="logos/nyu_t.png" alt="New York University">
+      <img src="logos/cuny_t.png" alt="CUNY">
+      <img src="logos/hrpk_t.png" alt="Hudson River Park">
+    </div>
+    <div class="set" aria-hidden="true">
+      <img src="logos/asas_t.png" alt="">
+      <img src="logos/nyu_t.png" alt="">
+      <img src="logos/cuny_t.png" alt="">
+      <img src="logos/hrpk_t.png" alt="">
+    </div>
+  </div></div>
+</div>
+<!-- /lab-strip -->
+</body>
+</html>
