@@ -62,8 +62,10 @@ use. `?source=site` or `?source=hf` pins one source, for testing.
 
 **Versions.** `?cloud=<version>` opens another cloud listed in `clouds.json`, from
 `pointclouds/<version>/` with Hugging Face `<version>/` as its backup. A version that
-has its own walking route carries `path.json` beside it. Without `?cloud`, the page
-opens `clouds.json`'s `default`, or `run2_clean3` when that is unset. The desktop app in
+has its own walking route carries `path.json` beside it. Such a version opens at the
+start of its route (or at its `start_s` in `clouds.json`), and `?s=<metres>` opens that
+far along it. Without `?cloud`, the page opens `clouds.json`'s `default`, or
+`run2_clean3` when that is unset. The desktop app in
 [ASAS-Labs/Gaussian-Splatting](https://github.com/ASAS-Labs/Gaussian-Splatting/tree/main/app)
 adds versions here through a pull request when it publishes a new recording.
 

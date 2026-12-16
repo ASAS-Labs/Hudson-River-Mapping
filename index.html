@@ -67,7 +67,7 @@
   <div class="r"><span class="k">extent</span><span id="cext">…</span></div>
 
   <hr>
-  <label>walk the esplanade (1.1 km)</label>
+  <label id="walklbl">walk the esplanade (1.1 km)</label>
   <div class="row">
     <button data-wp="0">south</button>
     <button data-wp="1">·</button>
@@ -134,6 +134,7 @@ const HF_ROOT = "https://huggingface.co/datasets/ASASLab/hudson-esplanade-pointc
 let PC_DIR = "pointclouds/run2_clean3/";
 let HF_DIR = HF_ROOT + "run2_clean3/";
 let RAIL_URL = "path.json";
+let VER = null;   // the clouds.json entry of a version other than the default cloud
 const PIN = new URLSearchParams(location.search).get("source");
 const PCSTAT = window.__pc = { site: 0, hf: 0, retries: 0, resolves: 0, rested: [] };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -260,15 +261,32 @@ const CLOUD_READY = (async () => {
   catch (e) { /* no clouds.json: the default cloud */ }
   const v = new URLSearchParams(location.search).get("cloud") || (reg && reg.default) || CLOUD_DEFAULT;
   if (v === CLOUD_DEFAULT) return v;
-  const info = (reg && reg.versions && reg.versions[v]) || {};
+  // its own entry only: ?cloud=constructor must not find Object's
+  const listed = reg && reg.versions && {}.hasOwnProperty.call(reg.versions, v) && reg.versions[v];
+  // a version clouds.json doesn't list and this site doesn't serve: say so, rather
+  // than ask Hugging Face for it and sit at "loading octree…" for ever. (The app's
+  // local copy serves every cloud in the map repo, listed or not.)
+  if (!listed && v !== (reg && reg.default)) {
+    const here = await fetch(`pointclouds/${encodeURIComponent(v)}/metadata.json`, { method: "HEAD", cache: "no-cache" })
+      .then(r => r.ok, () => false);
+    if (!here) return noSuchCloud(v);
+  }
+  const info = VER = listed || {};
   PC_DIR = `pointclouds/${encodeURIComponent(v)}/`;
   HF_DIR = info.hf || `${HF_ROOT}${encodeURIComponent(v)}/`;
   if (info.route) RAIL_URL = PC_DIR + info.route;   // a version with its own route names it
   return v;
 })();
+// -> null, so nothing is loaded; the link opens the default map
+function noSuchCloud(v){
+  const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  el("load").innerHTML = `<div style="text-align:center;line-height:2;padding:0 16px;overflow-wrap:anywhere">No map version named <b>${esc(v)}</b> here.<br>`
+    + `<a href="${esc(location.pathname)}" style="color:inherit;text-decoration:underline">Open the default map</a></div>`;
+  return null;
+}
 // metadata.json: first source that answers
 async function pickMetadata(){
-  await CLOUD_READY;
+  if (!(await CLOUD_READY)) return null;
   for (const s of SOURCES){
     const url = (s === SITE ? PC_DIR : HF_DIR) + "metadata.json";
     for (let i = 0; i < 2; i++){
@@ -297,20 +315,49 @@ const WP = [
   {p:[  -1.4,  -23.9,1.9], l:[   2.0,  10.0,1.4]},
 ];
 const CENTROID = [-75.0,-582.7,2.1];
+// A version with its own route is often only tens of metres of the esplanade,
+// which these fixed cameras miss. Its waypoints are the start, quarter points
+// and end of its route instead, and its overview frames its own points.
+const ownRoute = () => !!(VER && VER.route && RAIL);
+let BOX = null;   // the cloud's real extent, from metadata.json (see stats)
 
 function goto(i){
+  if (ownRoute()){
+    const p = railPos(RAIL.length * i / 4);
+    viewer.scene.view.position.set(p.x, p.y, p.z);
+    viewer.scene.view.lookAt(new THREE.Vector3(p.x + Math.cos(p.yaw) * 10, p.y + Math.sin(p.yaw) * 10, p.z));
+    return;
+  }
   const w = WP[i];
   viewer.scene.view.position.set(...w.p);
   viewer.scene.view.lookAt(new THREE.Vector3(...w.l));
 }
 function overview(){
+  if (VER && BOX) return frameBox(BOX);
   viewer.scene.view.position.set(CENTROID[0]+260, CENTROID[1]-430, 340);
   viewer.scene.view.lookAt(new THREE.Vector3(...CENTROID));
+}
+// Look at a box from the same side as the full map's overview, just far enough
+// back that all eight corners fit in the middle 80% of the screen.
+function frameBox(b){
+  const c = new THREE.Vector3(...b.min).add(new THREE.Vector3(...b.max)).multiplyScalar(0.5);
+  const back = new THREE.Vector3(260, -430, 340).normalize();          // from the box to the camera
+  const side = new THREE.Vector3(0, 0, 1).cross(back).normalize();     // screen right
+  const up = new THREE.Vector3().crossVectors(back, side);              // screen up
+  const cv = viewer.renderer.domElement;
+  const ty = 0.8 * Math.tan(viewer.getFOV() * Math.PI / 360), tx = ty * cv.clientWidth / cv.clientHeight;
+  let d = 1;
+  for (let k = 0; k < 8; k++){
+    const q = new THREE.Vector3(b[k & 1 ? "max" : "min"][0], b[k & 2 ? "max" : "min"][1], b[k & 4 ? "max" : "min"][2]).sub(c);
+    d = Math.max(d, q.dot(back) + Math.abs(q.dot(side)) / tx, q.dot(back) + Math.abs(q.dot(up)) / ty);
+  }
+  viewer.scene.view.position.copy(c).addScaledVector(back, d);
+  viewer.scene.view.lookAt(c);
 }
 
 viewer.setPointBudget(+el("pb").value * 1e6);   // keep in step with the slider
 let PC = null;
-pickMetadata().then(META => Potree.loadPointCloud(META, "hudson", e => {
+pickMetadata().then(META => META && Potree.loadPointCloud(META, "hudson", e => {
   PC = e.pointcloud;
   const m = PC.material;
   const attrs = ((PC.pcoGeometry && PC.pcoGeometry.pointAttributes
@@ -339,7 +386,7 @@ function stats(pc, url){
     // metadata has no tightBoundingBox; the real extent lives on the
     // position attribute. boundingBox is the padded cube (1093^3).
     const pa = (m.attributes || []).find(a => a.name === "position");
-    const bb = pa ? {min: pa.min, max: pa.max} : m.boundingBox;
+    const bb = BOX = pa ? {min: pa.min, max: pa.max} : m.boundingBox;
     el("cext").textContent = Math.round(bb.max[0] - bb.min[0]) + " x "
                            + Math.round(bb.max[1] - bb.min[1]) + " x "
                            + Math.round(bb.max[2] - bb.min[2]) + " m";
@@ -351,7 +398,8 @@ function stats(pc, url){
 // In rail mode the rail sets the camera every frame, so moving the camera
 // directly did nothing. Jump along the path instead: south is the start of
 // the long straight (84 m, after the U-turn); the others go to the path point
-// nearest their landmark.
+// nearest their landmark. On a version's own route they go to its start,
+// quarter points and end.
 function nearestRailS(xy){
   let best = 0, bd = Infinity;
   RAIL.pos.forEach((q, k) => { const d = (q[0]-xy[0])**2 + (q[1]-xy[1])**2; if (d < bd){ bd = d; best = k; } });
@@ -360,7 +408,7 @@ function nearestRailS(xy){
 document.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
   const i = +b.dataset.wp;
   if (railOn && RAIL){
-    railS = i === 0 ? 84 : nearestRailS(WP[i].p); railYaw = 0; railPitch = 0;
+    railS = ownRoute() ? RAIL.length * i / 4 : i === 0 ? 84 : nearestRailS(WP[i].p); railYaw = 0; railPitch = 0;
   } else goto(i);
 });
 el("over").onclick = () => {
@@ -376,12 +424,24 @@ el("over").onclick = () => {
 // default is a RAIL -- the camera rides the trajectory the vehicle actually
 // drove, resampled to one point per metre from splat2/cameras.json, the same
 // track splat_fly.py follows when it renders the video.
-let RAIL = null, railS = 84 /* after the U-turn, where the long straight begins */, railYaw = 0, railPitch = 0, railEye = 0, railOn = false;
+// ?s=<metres> opens that far along the route, as in the splat viewer.
+const S_URL = new URLSearchParams(location.search).get("s");
+let RAIL = null, railS = S_URL !== null ? parseFloat(S_URL) || 0 : 84 /* after the U-turn, where the long straight begins */, railYaw = 0, railPitch = 0, railEye = 0, railOn = false;
 const RAILSPD = 14;     // metres/sec held
 const TURNSPD = 1.5;    // radians/sec held
 const keysDown = Object.create(null);
 
 CLOUD_READY.then(() => fetch(RAIL_URL)).then(r => r.json()).then(d => {
+  if (VER && VER.route){
+    // A version's own route, often a short piece of the esplanade: open at its
+    // start (or its start_s), not 84 m in, which is past the end of most of
+    // them. ?s= still wins. The waypoints become start / mid / end.
+    if (S_URL === null) railS = VER.start_s ?? 0;
+    el("walklbl").textContent = `walk this map (${Math.round(d.length)} m)`;
+    document.querySelector('[data-wp="0"]').textContent = "start";
+    document.querySelector('[data-wp="4"]').textContent = "end";
+    NAVHELP.walk = NAVHELP.walk.replace("south", "start");
+  }
   RAIL = d;
   el("railinfo") && (el("railinfo").textContent = d.n + " points · " + Math.round(d.length) + " m");
 }).catch(e => console.warn("path.json unavailable, rail disabled:", e.message));
