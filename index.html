@@ -51,7 +51,8 @@
      and over a light start screen alike */
   .lab-credit{font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#c3ccd6;
     background:rgba(14,17,21,.78);border-radius:3px;padding:2px 7px}
-  #lab-foot{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;
+  /* above #load (99), so the strip shows while loading and on the no-such-version screen */
+  #lab-foot{position:fixed;right:14px;bottom:14px;z-index:100;display:flex;
     flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none}
 </style>
 <!-- /lab-strip -->
@@ -116,7 +117,7 @@ const el = id => document.getElementById(id);
 // ------------------------------------------------------------ where the data comes from
 // Every byte range Potree asks for comes through window.potreeFetchRange
 // (hooked into build/potree/potree.<hash>.js; search "HUDSON PATCH"). Two sources, in order:
-//  1. this site. On GitHub Pages the 454 MB octree is split into 96 MiB parts
+//  1. this site. On GitHub Pages the 454 MiB octree is split into 96 MiB parts
 //     (GitHub refuses files over 100 MiB) and stitched back together here.
 //     The bytes are identical: nothing is decimated.
 //  2. the Hugging Face dataset. It is asked ONCE per file for its CDN link,
@@ -368,7 +369,7 @@ pickMetadata().then(META => META && Potree.loadPointCloud(META, "hudson", e => {
   console.log("using attribute:", m.activeAttributeName);
   m.pointSizeType = Potree.PointSizeType.ADAPTIVE;
   m.size  = +el("ps").value;
-  m.shape = Potree.PointShape.PARABOLOID;   // domes read as surfaces; squares read as tiles
+  m.shape = Potree.PointShape[SHAPES[shapeIx].toUpperCase()];   // paraboloid: domes read as surfaces; squares read as tiles
   viewer.scene.addPointCloud(PC);
   stats(PC, META);
   goto(0);                      // start inside the data, not at the cube centre
@@ -548,7 +549,7 @@ function applyNav(){
   const h = el("navhelp"); if (h) h.innerHTML = NAVHELP[name] || "";
 }
 el("nav").onclick = () => { navMode = (navMode + 1) % NAVS.length; applyNav(); };
-applyNav();               // start in walk, not orbit
+applyNav();               // start in rail
 
 el("ps").oninput = e => { const v=+e.target.value; el("psv").textContent=v.toFixed(1); if(PC) PC.material.size=v; };
 el("pb").oninput = e => { const v=+e.target.value; el("pbv").textContent=v+" M"; viewer.setPointBudget(v*1e6); };
@@ -559,6 +560,14 @@ el("mode").onclick = () => {
   adaptive = !adaptive;
   if (PC) PC.material.pointSizeType = adaptive ? Potree.PointSizeType.ADAPTIVE : Potree.PointSizeType.FIXED;
   el("mode").textContent = "size: " + (adaptive ? "adaptive" : "fixed");
+};
+// point shape: paraboloid -> circle -> square
+const SHAPES = ["paraboloid", "circle", "square"];
+let shapeIx = 0;
+el("shape").onclick = () => {
+  shapeIx = (shapeIx + 1) % SHAPES.length;
+  if (PC) PC.material.shape = Potree.PointShape[SHAPES[shapeIx].toUpperCase()];
+  el("shape").textContent = "shape: " + SHAPES[shapeIx];
 };
 </script>
 <!-- lab-strip -->

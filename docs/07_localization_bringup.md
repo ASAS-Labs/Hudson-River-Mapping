@@ -51,7 +51,8 @@ z range          0.0 - 0.3 m   (flat site; origin at the sensor start pose)
 Three things worth knowing:
 
 - **Per-point `t` is present.** The April data is deskewable — the fault that
-  destroyed the 2026-07-31 run (see `04_failures_caught.md`) is absent here.
+  destroyed the 2026-07-31 run (see
+  [`04_failures_caught.md`](https://github.com/ASAS-Labs/Gaussian-Splatting/blob/main/record/04_failures_caught.md)) is absent here.
 - **19.21 Hz against a nominal 20 Hz — about 4% loss.** Far cleaner than
   `lot_run_2`'s 13-26%. Nothing else was competing for bandwidth.
 - **`1024 x 32`, not 128.** The map was built from 32-beam data. Replaying the
@@ -128,7 +129,8 @@ a point at 30 m is displaced ~525 mm, at 50 m ~875 mm — against an NDT voxel
 
 `install.sh:34-45` was meant to set NVTL `2.3 -> 1.5` and `num_threads 4 -> 8`.
 It targets the wrong `src` path, so it never took effect — yet `README.md` and
-`docs/ndt_ekf.md` both document the changed values as live.
+`docs/ndt_ekf.md` both document the changed values as live. (These three files are in
+the localization stack's own repository, which is not public.)
 
 ### 5. Pose initialization works by accident
 

@@ -25,10 +25,10 @@ from PIL import Image
 from scipy.optimize import minimize
 from scipy.spatial.transform import Rotation
 
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)          # paths: see hudson_paths.py
 import calib_io as C
-
-HUD = '/home/asas_labs/hudson'
 
 
 def image_edges(path, blur=5):
@@ -72,16 +72,16 @@ def ncc(a, b, mask):
 
 class Problem:
     def __init__(self, run, nframes, rng_m, stride, seed_name):
-        sdir = os.path.join(HUD, 'present/splat', run)
+        sdir = os.path.join(H.DATA, 'splat', run)
         rows = list(csv.DictReader(open(os.path.join(sdir, 'frames.csv'))))
-        track = C.PoseTrack(os.path.join(HUD, 'liosam', run + '_gps', 'transformations.pcd'))
+        track = C.PoseTrack(H.trajectory(run))
         t0, t1 = track.span()
         rows = [r for r in rows if t0 <= float(r['stamp']) <= t1]
         # spread the sample across the window rather than taking a contiguous block
         pick = np.linspace(0, len(rows) - 1, nframes).astype(int)
         rows = [rows[i] for i in pick]
 
-        mp = os.path.join(HUD, 'liosam', run + '_gps', 'GlobalMap.pcd')
+        mp = os.path.join(H.LIOSAM, run + '_gps', 'GlobalMap.pcd')
         print('  loading map %s (stride %d)' % (os.path.basename(mp), stride), flush=True)
         xyz, _ = C.read_pcd_xyzi(mp, stride=stride)
         print('  %d map points' % len(xyz), flush=True)

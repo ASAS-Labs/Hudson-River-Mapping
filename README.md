@@ -38,7 +38,7 @@ starting just after its U-turn, where the long straight begins.
 
 ## How it is hosted
 
-The point cloud is a Potree 2.0 octree of 454 MB. GitHub refuses files over 100 MiB,
+The point cloud is a Potree 2.0 octree of 454 MiB. GitHub refuses files over 100 MiB,
 so `pointclouds/run2_clean3/` holds it as five parts of at most 96 MiB
 (`octree.bin.0` … `octree.bin.4`, described by `parts.json`). The viewer stitches byte
 ranges back together across the parts. The bytes are identical to the original octree
@@ -75,9 +75,9 @@ handed any response, even an error page, to its decoder.
 
 ## Run it locally
 
-Potree streams with HTTP Range requests, and Python's built-in `http.server` ignores
-them (the page then fails with `offset is outside the bounds of the DataView`). Use the
-range-capable server in this repo:
+Potree streams with HTTP Range requests. Python's built-in `http.server` ignores them,
+so the browser has to download each whole 96 MiB part before it can draw anything from
+it. The server in this repo sends only the bytes asked for:
 
 ```bash
 python3 mapping/serve_range.py 8777 .      # then open http://127.0.0.1:8777/
@@ -102,12 +102,20 @@ It runs every step below and publishes the result as a new version.
 The scripts in `mapping/` read the robot's `.mcap` bags directly; the main path needs
 no ROS. `build_clean_map.py` reads its locations from `mapping/hudson_paths.py`. Its
 defaults are relative to that file's own folder: `HUDSON_DATA` is `mapping/` itself,
-and `runs/` and `liosam/` are looked for in its parent. On the survey workstation,
-`export HUDSON_DATA=~/hudson/present` alone restores the layout it was written for.
-To use yours, set `HUDSON_BAG_<RUN>` (the recording folder), `HUDSON_TRAJ_<RUN>` (its
-`transformations.pcd`) and `HUDSON_DATA`, plus `HUDSON_VIEWER` (the map viewer folder;
-otherwise the map is installed into `HUDSON_DATA/viewer`).
-The other scripts still carry the workstation layout as constants near the top.
+and `runs/`, `liosam/` and `bags/` are looked for in its parent. On the survey
+workstation, `export HUDSON_DATA=~/hudson/present` restores the layout it was written
+for, with `HUDSON_BAGS` set to the folder that holds the recordings.
+To use yours, set `HUDSON_BAGS` (the folder of recordings) or `HUDSON_BAG_<RUN>` (one
+recording), `HUDSON_TRAJ_<RUN>` (its `transformations.pcd`) and `HUDSON_DATA`, plus
+`HUDSON_VIEWER` (the map viewer folder; otherwise the map is installed into
+`HUDSON_DATA/viewer`) and `HUDSON_POTREE` (the PotreeConverter binary; without it the
+script looks for `~/potree_build/PotreeConverter/build/PotreeConverter` and fails at
+the octree step if it is not there). The full list is at the top of
+`mapping/hudson_paths.py`; the other scripts in `mapping/` take their folders from the
+same file.
+
+The scripts need Python 3 with `numpy`, `scipy`, `opencv-python`, `torch` and
+`torchvision` (Mask R-CNN), `mcap`, `laspy` and `matplotlib`.
 
 1. **Trajectory.** Run LIO-SAM with GPS on the bag; it writes `transformations.pcd`.
    This step runs in ROS 2 and is not part of this repo.
@@ -116,7 +124,7 @@ The other scripts still carry the workstation layout as constants near the top.
    sensors move. See `docs/15_lidar_camera_calibration.md`.
 3. **Colourise and clean:**
    ```bash
-   python build_clean_map.py --run run2 --colour best --min_votes 3 --tag clean3
+   python mapping/build_clean_map.py --run run2 --colour best --min_votes 3 --tag clean3
    ```
    - Each LiDAR point takes the colour of the camera pixel that saw it.
    - Mask R-CNN removes people, bikes, dogs, boats and cars **per scan**, before
@@ -140,7 +148,11 @@ The other scripts still carry the workstation layout as constants near the top.
 
 `docs/` holds the project record for this part of the work. It covers localisation,
 the map build, calibration, the replay and web viewer, and the GCS upload, with the
-data provenance in `docs/14_gcs_upload_and_data_provenance.md`.
+data provenance in `docs/14_gcs_upload_and_data_provenance.md`. These are dated working
+notes: they cite scripts and paths on the survey workstation, and later notes supersede
+earlier ones. The full record, including the notes they refer to, is in the
+Gaussian-Splatting repo's
+[`record/`](https://github.com/ASAS-Labs/Gaussian-Splatting/tree/main/record).
 
 ## Tests
 
@@ -158,13 +170,15 @@ MODE=flaky     node sources_test.mjs   # 8% of GitHub reads fail; retried, no ho
 ```
 
 Each run also checks that byte ranges read through the page are identical to the
-octree, including ranges that cross part boundaries.
+octree, including ranges that cross part boundaries. The tests launch
+`/usr/bin/google-chrome`; set `CHROME=/path/to/chrome` if yours is elsewhere.
 
 ## Layout
 
 | path | contents |
 |---|---|
 | `index.html`, `path.json` | The viewer and the driven route the rail follows |
+| `clouds.json` | Versions `?cloud=` can open; empty until the desktop app publishes one |
 | `build/`, `libs/` | Potree 2.0 and its libraries, with the `HUDSON PATCH` reader hook |
 | `pointclouds/run2_clean3/` | The octree in five parts, `parts.json`, `hierarchy.bin` and `metadata.json` |
 | `mapping/` | Map building, calibration, conversion, rendering, the range server and `split_octree.py` |

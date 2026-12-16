@@ -10,12 +10,16 @@ and can be published as a shareable link.
 import argparse
 import base64
 import json
+import os
 import sys
 
 import numpy as np
 from matplotlib import cm
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+# mapio, rerender: from ROOT (the workstation), else next to this script
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                     # noqa: E402
+sys.path.insert(0, H.ROOT)                   # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi              # noqa: E402
 from rerender import load_keyframe_poses     # noqa: E402
 
@@ -279,7 +283,7 @@ trB.onclick=()=>{showTr=!showTr;trB.setAttribute('aria-pressed',showTr);};
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default='maps/hudson_M4_merged')
+    ap.add_argument('--map', default=os.path.join(H.MAPS, 'hudson_M4_merged'))
     ap.add_argument('--voxel', type=float, default=0.55)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
@@ -304,7 +308,7 @@ def main():
 
     trs, counts = [], []
     for run in ('run1', 'run2'):
-        _, kk, _ = load_keyframe_poses(f'liosam/{run}_gps/transformations.pcd')
+        _, kk, _ = load_keyframe_poses(H.trajectory(run))
         kk = kk.astype(np.float32).copy(); kk[:, 2] += 0.8
         trs.append(kk); counts.append(len(kk))
     TRJ = np.concatenate(trs).astype(np.float32)

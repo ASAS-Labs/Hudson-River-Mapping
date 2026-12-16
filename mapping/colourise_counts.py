@@ -7,10 +7,11 @@ The count is therefore a direct, physically-motivated discriminator between
 world and transient -- no learned detector needed.
 Writes an .npz with xyz, rgb and n so the threshold can be explored after.
 """
-import argparse, sys, time
+import argparse, os, sys, time
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 from extract_pairs import decode_pointcloud2, decode_image
 from colourise2 import scan_arrays
@@ -27,9 +28,9 @@ ap.add_argument('--voxel', type=float, default=0.03)
 ap.add_argument('--out', required=True)
 a = ap.parse_args()
 
-cal = json.load(open('/home/asas_labs/hudson/present/extrinsic_solved.json'))
+cal = json.load(open(H.CALIB))
 R = np.array(cal['R_cam_lidar']); t_c = np.array(cal['t_cam_in_lidar_m'])
-track = C.PoseTrack('/home/asas_labs/hudson/liosam/%s_gps/transformations.pcd' % a.run)
+track = C.PoseTrack(H.trajectory(a.run))
 pt0, pt1 = track.span()
 acc = VoxelAcc(a.voxel)
 

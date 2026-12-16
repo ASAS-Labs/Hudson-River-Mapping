@@ -57,7 +57,11 @@ def load_keyframe_poses(pcd):
     Fields are x y z intensity roll pitch yaw time, so 7 float32 + 1 float64.
     These are post-loop-closure and in the same frame as GlobalMap.pcd.
     """
-    d = open(pcd, 'rb').read()
+    try:
+        d = open(pcd, 'rb').read()
+    except FileNotFoundError as e:
+        from hudson_paths import trajectory_help    # names the variables to set
+        raise FileNotFoundError(e.errno, trajectory_help(pcd), pcd) from None
     i = d.find(b'DATA binary\n') + len(b'DATA binary\n')
     body, rec = d[i:], 36
     n = len(body) // rec

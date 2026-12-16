@@ -16,10 +16,10 @@ import argparse, csv, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)          # paths: see hudson_paths.py
 import calib_io as C
-
-HUD = '/home/asas_labs/hudson'
 
 
 def colourise_depth(z, lo=1.0, hi=45.0):
@@ -57,14 +57,14 @@ def main():
     ap.add_argument('--out', default='calib_probe.png')
     a = ap.parse_args()
 
-    sdir = os.path.join(HUD, 'present/splat', a.run)
+    sdir = os.path.join(H.DATA, 'splat', a.run)
     rows = list(csv.DictReader(open(os.path.join(sdir, 'frames.csv'))))
     row = rows[a.frame]
     stamp = float(row['stamp'])
     photo = Image.open(os.path.join(sdir, row['file'])).convert('RGB')
     print('  frame %s  stamp %.3f  (csv pose_dt %.3f s)' % (row['file'], stamp, float(row['pose_dt_s'])))
 
-    track = C.PoseTrack(os.path.join(HUD, 'liosam', a.run + '_gps', 'transformations.pcd'))
+    track = C.PoseTrack(H.trajectory(a.run))
     t0, t1 = track.span()
     if not (t0 <= stamp <= t1):
         print('  WARNING stamp outside pose span %.3f..%.3f' % (t0, t1))
@@ -72,7 +72,7 @@ def main():
     print('  interpolated pose xyz=%s rpy_deg=%s' % (
         np.round(p_lid, 3), np.round(R_lid.as_euler('xyz', degrees=True), 2)))
 
-    mp = os.path.join(HUD, 'liosam', a.run + '_gps', 'GlobalMap.pcd')
+    mp = os.path.join(H.LIOSAM, a.run + '_gps', 'GlobalMap.pcd')
     print('  loading %s (stride %d) ...' % (os.path.basename(mp), a.stride))
     xyz, inten = C.read_pcd_xyzi(mp, stride=a.stride)
     print('  %d points loaded' % len(xyz))

@@ -8,7 +8,10 @@ pixel, so what you see is the data, not a Potree subsample.
     ./splatenv/bin/python look.py --y -1020 --view side
     ./splatenv/bin/python look.py --y -500 --len 80 --res 0.01 --out foo.png
 """
-import argparse, numpy as np, cv2
+import argparse, os, sys, numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths
+HERE = hudson_paths.DATA   # paths: see hudson_paths.py (env-overridable)
 
 def load(p, ylo, yhi):
     f = open(p, 'rb'); hdr = {}
@@ -32,13 +35,13 @@ def load(p, ylo, yhi):
     return np.vstack(out_xyz), np.vstack(out_rgb)
 
 a = argparse.ArgumentParser()
-a.add_argument('--pcd', default='/home/asas_labs/hudson/present/hudson_run2_clean.pcd')
+a.add_argument('--pcd', default=os.path.join(HERE, 'hudson_run2_clean.pcd'))
 a.add_argument('--y', type=float, required=True, help='centre along the esplanade')
 a.add_argument('--len', type=float, default=40.0, help='metres of esplanade to show')
 a.add_argument('--res', type=float, default=0.015, help='metres per pixel')
 a.add_argument('--view', default='top', choices=['top', 'side'])
 a.add_argument('--gain', type=float, default=1.0, help='brightness; 1.0 = untouched')
-a.add_argument('--out', default='/home/asas_labs/hudson/present/look.png')
+a.add_argument('--out', default=os.path.join(HERE, 'look.png'))
 a = a.parse_args()
 
 xyz, rgb = load(a.pcd, a.y - a.len/2, a.y + a.len/2)

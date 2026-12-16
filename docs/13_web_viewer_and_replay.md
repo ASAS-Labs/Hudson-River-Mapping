@@ -2,6 +2,12 @@
 
 2026-08-25.
 
+> **Note, 2026-12-16.** Two statements below have since been overtaken. The site
+> published now is the Potree true-colour octree in this repository (see the README),
+> not the GLB. The camera–LiDAR extrinsic was solved on 2026-12-08: see
+> `docs/15_lidar_camera_calibration.md` and `mapping/extrinsic_solved.json`. The
+> `present/` and `~/` paths are on the survey workstation.
+
 ## What exists now
 
 **`present/web/`** — a git repo, committed, *not pushed*. Static site for GitHub

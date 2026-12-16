@@ -62,7 +62,7 @@ This is the part worth remembering. In the source bags:
 
 So the vehicle-pose tree and the LiDAR tree are **disconnected**: there is no
 `imu_link -> os_sensor` extrinsic anywhere, which is exactly the gap
-`10_sept15_status.md` item 2 records. A 3D panel could therefore only ever show
+[`10_sept15_status.md`](https://github.com/ASAS-Labs/Gaussian-Splatting/blob/main/record/10_sept15_status.md) item 2 records. A 3D panel could therefore only ever show
 an ego view with no trajectory.
 
 Rather than invent a calibration, `--traj` republishes `/tf` as
@@ -92,7 +92,7 @@ overall                  0.2905% non-zero pixels
 best single frame       85,220 px = 17.75% coverage, at t+535 s
 ```
 
-`04_failures_caught.md` records 0.000% and that is too harsh. Sampling only the
+[`04_failures_caught.md`](https://github.com/ASAS-Labs/Gaussian-Splatting/blob/main/record/04_failures_caught.md) records 0.000% and that is too harsh. Sampling only the
 opening seconds reproduces it — the first 60 s really are all zero — but the
 Astra 2 does return usable depth in places, presumably wherever something was
 close enough to be in range. **Go to t+535 s to see it working.**

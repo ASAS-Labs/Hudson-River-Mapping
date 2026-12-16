@@ -26,7 +26,9 @@ import matplotlib.pyplot as plt          # noqa: E402
 import numpy as np                       # noqa: E402
 from scipy.spatial import cKDTree        # noqa: E402
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                 # noqa: E402
+sys.path.insert(0, H.ROOT)               # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi          # noqa: E402
 from rerender import load_keyframe_poses  # noqa: E402
 
@@ -44,9 +46,9 @@ def main():
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
-    mapdir = a.map or f'maps/{a.run}_M5'
+    mapdir = a.map or os.path.join(H.MAPS, f'{a.run}_M5')
     xyz, _ = read_pcd_xyzi(f'{mapdir}/pointcloud_map_view.pcd')
-    t, k, _ = load_keyframe_poses(f'liosam/{a.run}_gps/transformations.pcd')
+    t, k, _ = load_keyframe_poses(H.trajectory(a.run))
     print(f'  map {len(xyz):,} points   trajectory {len(k)} keyframes', flush=True)
 
     # rasterise the map once, keeping max height per cell

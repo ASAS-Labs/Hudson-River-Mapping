@@ -26,7 +26,9 @@ import numpy as np                       # noqa: E402
 import yaml                              # noqa: E402
 from PIL import Image                    # noqa: E402
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                 # noqa: E402
+sys.path.insert(0, H.ROOT)               # paths: see hudson_paths.py
 from make_lanelet import enu_to_geodetic  # noqa: E402
 from mapio import read_pcd_xyzi           # noqa: E402
 from rerender import load_keyframe_poses  # noqa: E402
@@ -49,7 +51,7 @@ def num2deg(x, y, z):
     return lat, lon
 
 
-def fetch_basemap(lat0, lat1, lon0, lon1, z, cache='present/.tiles'):
+def fetch_basemap(lat0, lat1, lon0, lon1, z, cache=os.path.join(H.DATA, '.tiles')):
     os.makedirs(cache, exist_ok=True)
     x0, y0 = deg2num(lat1, lon0, z)          # top-left
     x1, y1 = deg2num(lat0, lon1, z)          # bottom-right
@@ -85,18 +87,18 @@ def fetch_basemap(lat0, lat1, lon0, lon1, z, cache='present/.tiles'):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default='maps/hudson_M4_merged')
+    ap.add_argument('--map', default=os.path.join(H.MAPS, 'hudson_M4_merged'))
     ap.add_argument('--file', default='pointcloud_map_view.pcd')
     ap.add_argument('--zoom', type=int, default=17)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
-    o = yaml.safe_load(open('enu_origin.yaml'))
+    o = yaml.safe_load(open(os.path.join(H.ROOT, 'enu_origin.yaml')))
     lat0, lon0, h0 = o['latitude'], o['longitude'], o['altitude']
 
     runs = {}
     for r in ('run1', 'run2'):
-        _, k, _ = load_keyframe_poses(f'liosam/{r}_gps/transformations.pcd')
+        _, k, _ = load_keyframe_poses(H.trajectory(r))
         la, lo, _ = enu_to_geodetic(k[:, 0], k[:, 1], k[:, 2], lat0, lon0, h0)
         runs[r] = (la, lo)
 

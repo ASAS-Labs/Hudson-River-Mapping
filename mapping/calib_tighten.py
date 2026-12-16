@@ -26,13 +26,14 @@ import numpy as np
 import cv2
 from scipy.optimize import minimize
 from scipy.spatial.transform import Rotation
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 from azimuth_sweep2 import R_az, sensor_edges
 
 # Only pairs2_run2 is usable: pairs_run2 stores a flat (N,3) point list, and
 # sensor_edges needs the organised 128x1024 grid to find range discontinuities.
-DIRS = ['/home/asas_labs/hudson/present/pairs2_run2']
+DIRS = [os.path.join(H.DATA, 'pairs2_run2')]
 
 
 def load_all(blur, radial):
@@ -93,14 +94,14 @@ class Obj:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default='/home/asas_labs/hudson/present/extrinsic_tight.json')
+    ap.add_argument('--out', default=os.path.join(H.DATA, 'extrinsic_tight.json'))
     ap.add_argument('--test_frac', type=float, default=0.33)
     ap.add_argument('--no_radial', action='store_true')
     a = ap.parse_args()
 
     t0 = time.time()
     seed = R_az(np.radians(180.0))
-    old = json.load(open('/home/asas_labs/hudson/present/extrinsic_solved.json'))
+    old = json.load(open(H.CALIB))
     p_old = np.r_[np.radians(old['refine_rotvec_deg']), old['t_cam_in_lidar_m']]
 
     probe = load_all(5, not a.no_radial)

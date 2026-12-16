@@ -9,6 +9,10 @@ Convention: `p_cam = R_cam_lidar @ (p_lidar - t_cam_in_lidar)`
 Frames: `os_lidar` → `camera_color_optical_frame`
 Translation: **(-0.1809, -0.0144, -0.0289) m** — camera ~18 cm from the LiDAR origin.
 
+> **Note, 2026-12-16.** In this repository the result is `mapping/extrinsic_solved.json`.
+> The first open item in section 5 is done: the map this repository publishes was
+> colourised with this extrinsic, scan by scan (`mapping/build_clean_map.py`).
+
 ---
 
 ## 1. What was actually missing (and what was not)

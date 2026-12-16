@@ -11,7 +11,9 @@ are independent of the extrinsic being searched for.
 import argparse, json, os, sys
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)          # paths: see hudson_paths.py
 from extract_pairs import decode_pointcloud2, decode_image
 
 

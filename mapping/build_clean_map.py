@@ -7,9 +7,11 @@ dogs -- including the robodog -- boats, cars) are removed with Mask R-CNN
 instance masks applied PER SCAN before accumulation, which is exact here
 because every point in this map has a known source pixel.
 
-Usage:
-    cd ~/hudson/present
-    ./splatenv/bin/python build_clean_map.py --run run2
+Usage (from the repository root):
+    python mapping/build_clean_map.py --run run2
+
+Paths come from hudson_paths.py: set HUDSON_BAGS (or HUDSON_BAG_<RUN>),
+HUDSON_TRAJ_<RUN>, HUDSON_DATA, HUDSON_VIEWER and HUDSON_POTREE for your machine.
 
 Everything after the scan pass (LAS, Potree octree, install into the viewer)
 runs automatically. Safe to Ctrl-C; nothing is overwritten until it finishes.

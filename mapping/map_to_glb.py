@@ -24,7 +24,9 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                 # noqa: E402
+sys.path.insert(0, H.ROOT)               # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi                        # noqa: E402
 from rerender import GradedVoxel, load_keyframe_poses  # noqa: E402
 
@@ -71,7 +73,7 @@ def write_glb(path, pos, col):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default='maps/hudson_M6_merged_graded')
+    ap.add_argument('--map', default=os.path.join(H.MAPS, 'hudson_M6_merged_graded'))
     ap.add_argument('--grade', default='0.12:8,0.30:25,0.60:inf')
     ap.add_argument('--runs', default='run1,run2')
     ap.add_argument('--colour', choices=('height', 'surface'), default='height',
@@ -87,7 +89,7 @@ def main():
     xyz, inten = read_pcd_xyzi(f'{a.map}/pointcloud_map.pcd')
     print(f'  source {len(xyz):,} points', flush=True)
 
-    paths = [load_keyframe_poses(f'liosam/{r}_gps/transformations.pcd')[1][:, :2]
+    paths = [load_keyframe_poses(H.trajectory(r))[1][:, :2]
              for r in a.runs.split(',')]
     gv = GradedVoxel(paths, a.grade)
     print(f'  grade  {gv.describe()}', flush=True)

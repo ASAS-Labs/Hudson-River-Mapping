@@ -19,7 +19,9 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                 # noqa: E402
+sys.path.insert(0, H.ROOT)               # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi          # noqa: E402
 
 

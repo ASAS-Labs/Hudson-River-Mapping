@@ -26,7 +26,11 @@ def load_keyframe_poses(path):
     Record is x y z intensity roll pitch yaw as 7 float32 then time as float64.
     Post-loop-closure, same frame as GlobalMap.pcd.
     """
-    d = open(path, 'rb').read()
+    try:
+        d = open(path, 'rb').read()
+    except FileNotFoundError as e:
+        from hudson_paths import trajectory_help    # names the variables to set
+        raise FileNotFoundError(e.errno, trajectory_help(path), path) from None
     i = d.find(b'DATA binary\n') + len(b'DATA binary\n')
     body, rec = d[i:], 36
     n = len(body) // rec

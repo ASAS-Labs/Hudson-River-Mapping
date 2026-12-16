@@ -6,7 +6,9 @@ are from the same instant, so the only unknown is the rigid extrinsic.
 import argparse, json, os, sys
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)
 import calib_io as C
 
 
@@ -29,7 +31,7 @@ def draw(photo, p_l, inten, R, t, radius=2):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', default='/home/asas_labs/hudson/present/pairs_run2')
+    ap.add_argument('--dir', default=f'{H.DATA}/pairs_run2')
     ap.add_argument('--idx', type=int, default=6)
     ap.add_argument('--out', default='scan_probe.png')
     a = ap.parse_args()

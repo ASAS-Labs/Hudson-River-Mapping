@@ -14,7 +14,8 @@ when the bearing is right.
 import argparse, json, os, sys
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 
 
@@ -44,7 +45,7 @@ def sensor_edges(d, frac=0.12):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', default='/home/asas_labs/hudson/present/pairs2_run2')
+    ap.add_argument('--dir', default=os.path.join(H.DATA, 'pairs2_run2'))
     ap.add_argument('--step', type=float, default=2.0)
     ap.add_argument('--pairs', type=int, default=10)
     a = ap.parse_args()
@@ -92,7 +93,7 @@ def main():
     print('\n  PEAK at %.1f deg   score %.4f' % (best, scores.max()))
     print('  mean %.4f  min %.4f   peak/mean %.4f   peak/2nd %.4f' % (
         scores.mean(), lo, scores.max() / scores.mean(), scores.max() / srt[-2]))
-    np.savez('/home/asas_labs/hudson/present/azimuth_sweep2.npz', phis=phis, scores=scores)
+    np.savez(os.path.join(H.DATA, 'azimuth_sweep2.npz'), phis=phis, scores=scores)
 
 
 if __name__ == '__main__':

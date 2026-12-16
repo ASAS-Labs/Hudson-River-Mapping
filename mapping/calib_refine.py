@@ -14,7 +14,8 @@ import numpy as np
 import cv2
 from scipy.optimize import minimize
 from scipy.spatial.transform import Rotation
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 from azimuth_sweep2 import R_az, sensor_edges
 
@@ -63,9 +64,9 @@ class Obj:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', default='/home/asas_labs/hudson/present/pairs2_run2')
+    ap.add_argument('--dir', default=os.path.join(H.DATA, 'pairs2_run2'))
     ap.add_argument('--pairs', type=int, default=14)
-    ap.add_argument('--out', default='/home/asas_labs/hudson/present/extrinsic_solved.json')
+    ap.add_argument('--out', default=os.path.join(H.DATA, 'extrinsic_solved.json'))
     a = ap.parse_args()
 
     t0 = time.time()

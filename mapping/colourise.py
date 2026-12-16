@@ -14,7 +14,8 @@ scan gets colour; coverage fills in as the vehicle travels.
 import argparse, os, sys, time
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 from extract_pairs import decode_pointcloud2, decode_image
 from extract_pairs2 import organised
@@ -42,7 +43,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--bag', required=True)
     ap.add_argument('--run', default='run2')
-    ap.add_argument('--calib', default='/home/asas_labs/hudson/present/extrinsic_solved.json')
+    ap.add_argument('--calib', default=H.CALIB)
     ap.add_argument('--t0', type=float, default=0.0, help='seconds into the bag')
     ap.add_argument('--dur', type=float, default=300.0)
     ap.add_argument('--scan_stride', type=int, default=3)
@@ -54,7 +55,7 @@ def main():
 
     cal = json.load(open(a.calib))
     R = np.array(cal['R_cam_lidar']); t_c = np.array(cal['t_cam_in_lidar_m'])
-    track = C.PoseTrack('/home/asas_labs/hudson/liosam/%s_gps/transformations.pcd' % a.run)
+    track = C.PoseTrack(H.trajectory(a.run))
     pt0, pt1 = track.span()
     print('  pose span %.3f .. %.3f' % (pt0, pt1), flush=True)
 

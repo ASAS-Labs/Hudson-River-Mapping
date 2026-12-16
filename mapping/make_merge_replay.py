@@ -25,14 +25,16 @@ import matplotlib.pyplot as plt          # noqa: E402
 import numpy as np                       # noqa: E402
 from scipy.spatial import cKDTree        # noqa: E402
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                 # noqa: E402
+sys.path.insert(0, H.ROOT)               # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi          # noqa: E402
 from rerender import load_keyframe_poses  # noqa: E402
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default='maps/hudson_M4_merged')
+    ap.add_argument('--map', default=os.path.join(H.MAPS, 'hudson_M4_merged'))
     ap.add_argument('--seconds', type=float, default=35.0)
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--cell', type=float, default=0.25)
@@ -62,7 +64,7 @@ def main():
 
     frac = {}
     for run in ('run1', 'run2'):
-        _, k, _ = load_keyframe_poses(f'liosam/{run}_gps/transformations.pcd')
+        _, k, _ = load_keyframe_poses(H.trajectory(run))
         d, near = cKDTree(k[:, :2]).query(Q, workers=-1)
         f = near.astype(np.float32) / max(len(k) - 1, 1)     # 0..1 along that run
         f[d > a.reach] = np.inf                              # never saw it

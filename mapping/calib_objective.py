@@ -17,10 +17,11 @@ import numpy as np
 import cv2
 from scipy.spatial.transform import Rotation
 
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)          # paths: see hudson_paths.py
 import calib_io as C
 
-HUD = '/home/asas_labs/hudson'
 AXES = {'rx': 0, 'ry': 1, 'rz': 2}
 
 
@@ -61,14 +62,14 @@ def project_buffer(p_l, inten, R, t):
 
 class Frames:
     def __init__(self, run, nframes, rng_m, stride):
-        sdir = os.path.join(HUD, 'present/splat', run)
+        sdir = os.path.join(H.DATA, 'splat', run)
         rows = list(csv.DictReader(open(os.path.join(sdir, 'frames.csv'))))
-        track = C.PoseTrack(os.path.join(HUD, 'liosam', run + '_gps', 'transformations.pcd'))
+        track = C.PoseTrack(H.trajectory(run))
         t0, t1 = track.span()
         rows = [r for r in rows if t0 <= float(r['stamp']) <= t1]
         rows = [rows[i] for i in np.linspace(0, len(rows) - 1, nframes).astype(int)]
         xyz, inten = C.read_pcd_xyzi(
-            os.path.join(HUD, 'liosam', run + '_gps', 'GlobalMap.pcd'), stride=stride)
+            os.path.join(H.LIOSAM, run + '_gps', 'GlobalMap.pcd'), stride=stride)
         self.items = []
         for r in rows:
             stamp = float(r['stamp'])

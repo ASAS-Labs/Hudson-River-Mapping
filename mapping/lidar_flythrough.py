@@ -23,7 +23,9 @@ import numpy as np
 from PIL import Image
 from matplotlib import cm
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths                      # noqa: E402
+sys.path.insert(0, hudson_paths.ROOT)    # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi              # noqa: E402
 from rerender import load_keyframe_poses     # noqa: E402
 
@@ -85,10 +87,10 @@ def main():
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
-    mapdir = a.map or f'maps/{a.run}_M5'
+    mapdir = a.map or os.path.join(hudson_paths.MAPS, f'{a.run}_M5')
     xyz, inten = read_pcd_xyzi(f'{mapdir}/pointcloud_map.pcd')
     print(f'  {len(xyz):,} points from {mapdir}', flush=True)
-    t, k, _ = load_keyframe_poses(f'liosam/{a.run}_gps/transformations.pcd')
+    t, k, _ = load_keyframe_poses(hudson_paths.trajectory(a.run))
 
     if a.colour == 'height':
         z = xyz[:, 2]

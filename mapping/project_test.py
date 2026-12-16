@@ -21,7 +21,9 @@ import sys
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths                                    # noqa: E402  (not as H: H is the image height)
+sys.path.insert(0, hudson_paths.ROOT)
 from mapio import read_pcd_xyzi                        # noqa: E402
 from rerender import load_keyframe_poses               # noqa: E402
 from scipy.spatial.transform import Rotation           # noqa: E402
@@ -68,7 +70,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--run', default='run2')
     ap.add_argument('--frame', type=int, default=120)
-    ap.add_argument('--map', default='maps/hudson_M4_merged')
+    ap.add_argument('--map', default=os.path.join(hudson_paths.MAPS, 'hudson_M4_merged'))
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -77,17 +79,17 @@ def main():
     I = inten.astype(np.float32)
     print(f'  map {len(P):,} points', flush=True)
 
-    rows = list(csv.DictReader(open(f'present/splat/{a.run}/frames.csv')))
+    rows = list(csv.DictReader(open(os.path.join(hudson_paths.DATA, 'splat', a.run, 'frames.csv'))))
     r = rows[a.frame]
     st = float(r['stamp'])
-    t, k, q = load_keyframe_poses(f'liosam/{a.run}_gps/transformations.pcd')
+    t, k, q = load_keyframe_poses(hudson_paths.trajectory(a.run))
     i = int(np.argmin(np.abs(t - st)))
     print(f'  frame {r["file"]}  stamp {st:.3f}  pose dt {t[i]-st:+.3f} s', flush=True)
 
     R_map_lidar = Rotation.from_quat(q[i]).as_matrix()
     t_lidar = k[i].astype(np.float32)
 
-    photo = Image.open(f'present/splat/{a.run}/{r["file"]}').convert('RGB').resize((W, H))
+    photo = Image.open(os.path.join(hudson_paths.DATA, 'splat', a.run, r['file'])).convert('RGB').resize((W, H))
     tiles = [(np.asarray(photo, np.float32) / 255.0, f'PHOTO  {r["file"]}')]
     for name, R_cl in CANDIDATES.items():
         R_lc = np.asarray(R_cl, np.float32).T          # camera -> lidar

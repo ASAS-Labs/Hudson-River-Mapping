@@ -15,11 +15,13 @@ intrinsics (f = 835 px, 1280x720) so the field of view matches the footage.
 """
 import argparse, json, os, subprocess, sys, time
 import numpy as np
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)          # paths: see hudson_paths.py
 import calib_io as C
 from view3d import load as load_pcd
 
-HERE = '/home/asas_labs/hudson/present'
+HERE = H.DATA          # paths: see hudson_paths.py (env-overridable)
 
 
 def smooth(a, win):
@@ -56,7 +58,7 @@ def main():
 
     cal = json.load(open(f'{HERE}/extrinsic_solved.json'))
     R_cl = np.array(cal['R_cam_lidar']); t_cl = np.array(cal['t_cam_in_lidar_m'])
-    track = C.PoseTrack(f'/home/asas_labs/hudson/liosam/{a.run}_gps/transformations.pcd')
+    track = C.PoseTrack(H.trajectory(a.run))
     t_base = track.t[0]
     lo = t_base + (a.t0 if a.t0 is not None else 0.0)
     hi = t_base + (a.t1 if a.t1 is not None else track.t[-1] - t_base)

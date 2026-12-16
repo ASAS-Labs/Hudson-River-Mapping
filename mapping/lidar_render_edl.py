@@ -24,7 +24,9 @@ import numpy as np
 from PIL import Image
 from matplotlib import cm
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths                      # noqa: E402
+sys.path.insert(0, hudson_paths.ROOT)    # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi              # noqa: E402
 from rerender import load_keyframe_poses     # noqa: E402
 
@@ -84,7 +86,7 @@ def edl(zb, strength=180.0, radius=2):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default='maps/hudson_M6_merged_graded')
+    ap.add_argument('--map', default=os.path.join(hudson_paths.MAPS, 'hudson_M6_merged_graded'))
     ap.add_argument('--run', default='run1')
     ap.add_argument('--seconds', type=float, default=30.0)
     ap.add_argument('--fps', type=int, default=30)
@@ -114,7 +116,7 @@ def main():
     col = np.clip(tint * lum[:, None] * 1.25, 0, 1).astype(np.float32)
     pts = xyz.astype(np.float32)
 
-    t, k, _ = load_keyframe_poses(f'liosam/{a.run}_gps/transformations.pcd')
+    t, k, _ = load_keyframe_poses(hudson_paths.trajectory(a.run))
     n_frames = int(a.seconds * a.fps)
     up = np.array([0, 0, 1.0], np.float32)
     tmp = tempfile.mkdtemp(prefix='edl_')

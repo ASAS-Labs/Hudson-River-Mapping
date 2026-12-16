@@ -15,7 +15,8 @@ phi = 0 reproduces the 'cam +x' candidate.
 import argparse, json, os, sys
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 
 
@@ -42,7 +43,7 @@ def nmi(a, b, bins=20):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', default='/home/asas_labs/hudson/present/pairs2_run2')
+    ap.add_argument('--dir', default=os.path.join(H.DATA, 'pairs2_run2'))
     ap.add_argument('--step', type=float, default=2.0)
     ap.add_argument('--pairs', type=int, default=10)
     a = ap.parse_args()
@@ -90,7 +91,7 @@ def main():
     print('\n  PEAK at %.1f deg   score %.5f' % (best, scores.max()))
     print('  mean %.5f   min %.5f   peak/mean = %.4f' % (scores.mean(), lo, scores.max() / scores.mean()))
     print('  margin over 2nd best: %.5f' % (scores.max() - second))
-    np.savez('/home/asas_labs/hudson/present/azimuth_sweep.npz', phis=phis, scores=scores)
+    np.savez(os.path.join(H.DATA, 'azimuth_sweep.npz'), phis=phis, scores=scores)
 
 
 if __name__ == '__main__':

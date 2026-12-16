@@ -14,7 +14,8 @@ A candidate that wins on all three is the mounting.
 import argparse, json, os, sys
 import numpy as np
 import cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
 import calib_io as C
 
 
@@ -47,7 +48,7 @@ def nmi(a, b, bins=16):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', default='/home/asas_labs/hudson/present/pairs_run2')
+    ap.add_argument('--dir', default=os.path.join(H.DATA, 'pairs_run2'))
     a = ap.parse_args()
 
     meta = json.load(open(os.path.join(a.dir, 'pairs.json')))

@@ -21,8 +21,10 @@ import numpy as np
 import yaml
 from PIL import Image
 
-sys.path.insert(0, '/home/asas_labs/hudson')
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths                        # noqa: E402
+sys.path.insert(0, hudson_paths.ROOT)      # paths: see hudson_paths.py
+sys.path.insert(0, hudson_paths.DATA)
 from make_lanelet import enu_to_geodetic   # noqa: E402
 from mapio import read_pcd_xyzi            # noqa: E402
 from overlay_osm import deg2num, fetch_basemap, TILE   # noqa: E402
@@ -38,7 +40,7 @@ def deg2num_np(lat, lon, z):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default='maps/hudson_M4_merged')
+    ap.add_argument('--map', default=os.path.join(hudson_paths.MAPS, 'hudson_M4_merged'))
     ap.add_argument('--zoom', type=int, default=18)
     ap.add_argument('--res', type=float, default=0.30, help='metres per pixel')
     ap.add_argument('--pad', type=float, default=40.0, help='metres beyond the cloud')
@@ -49,7 +51,7 @@ def main():
     ap.add_argument('--out', required=True, help='basename; writes .jpg and .json')
     a = ap.parse_args()
 
-    o = yaml.safe_load(open('enu_origin.yaml'))
+    o = yaml.safe_load(open(os.path.join(hudson_paths.ROOT, 'enu_origin.yaml')))
     lat0, lon0, h0 = o['latitude'], o['longitude'], o['altitude']
 
     xyz, _ = read_pcd_xyzi(f'{a.map}/pointcloud_map_view.pcd')

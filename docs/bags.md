@@ -26,7 +26,8 @@ Contents by sensor:
 | Camera | `/camera/color/image_raw` 1280×720 @ 30 Hz, `/camera/color/camera_info` |
 | Frames | `/tf`, `/tf_static` |
 
-**Not yet verified.** See `06_open_issues.md` item 2.
+**Not yet verified.** See [`06_open_issues.md`](https://github.com/ASAS-Labs/Gaussian-Splatting/blob/main/record/06_open_issues.md) item 2
+(in the Gaussian-Splatting repo's `record/`).
 
 ## `lot_run_1_20260814_075753` — deleted from the Jetson, SURVIVES on the One Touch
 
@@ -45,9 +46,8 @@ BAG OK — deskewable, mappable
 Deleted from the Jetson to free space, but **a full copy is on the One Touch**
 at `bags/Hudson Piers Data Collection/08152026/lot_run_1_20260814_075753/`
 (226 GiB, colour + depth present). Confirmed readable 2026-08-21. The 30 s
-browser replay built from it survives and is self-contained:
-
-https://claude.ai/code/artifact/9041f55c-807e-4e5c-b5e8-c83f1ff1d808
+browser replay built from it survives and is self-contained; it is kept privately
+and is not published.
 
 That window (t+355 s, 1.19 m/s with 0.35 rad/s of turning) was chosen by
 scanning `/filter/velocity` across the whole run for the liveliest stretch.

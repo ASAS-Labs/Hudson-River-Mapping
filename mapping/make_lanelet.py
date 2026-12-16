@@ -23,7 +23,9 @@ import sys
 import numpy as np
 from scipy.signal import savgol_filter
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                 # noqa: E402
+sys.path.insert(0, H.ROOT)               # paths: see hudson_paths.py
 
 A = 6378137.0
 F = 1.0 / 298.257223563
@@ -67,7 +69,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--poses', required=True, help='transformations.pcd')
     ap.add_argument('--out', required=True)
-    ap.add_argument('--origin', default='/home/asas_labs/hudson/enu_origin.yaml')
+    ap.add_argument('--origin', default=os.path.join(H.ROOT, 'enu_origin.yaml'))
     ap.add_argument('--spacing', type=float, default=2.0)
     ap.add_argument('--half-width', type=float, default=2.0)
     ap.add_argument('--per-lanelet', type=int, default=25,

@@ -34,11 +34,14 @@ from PIL import Image
 from scipy.optimize import minimize
 from scipy.spatial.transform import Rotation
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+# mapio, rerender: from ROOT (the workstation), else next to this script
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths                          # noqa: E402  (not as H: main() has an H)
+sys.path.insert(0, hudson_paths.ROOT)        # paths: see hudson_paths.py
 from mapio import read_pcd_xyzi              # noqa: E402
 from rerender import load_keyframe_poses     # noqa: E402
 
-WORK = os.path.expanduser('~/hudson/present/splat')
+WORK = os.path.join(hudson_paths.DATA, 'splat')
 # Astra 2 colour: 1280x720. COLMAP fitted f ~ 1791 px on the raw frames, which
 # is a ~39 deg horizontal FOV -- consistent with the Astra 2 colour module.
 FX = FY = 1791.4
@@ -87,7 +90,7 @@ def project(P, I, T_map_cam, W, H, scale):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--run', default='run2')
-    ap.add_argument('--map', default='maps/hudson_M4_merged')
+    ap.add_argument('--map', default=os.path.join(hudson_paths.MAPS, 'hudson_M4_merged'))
     ap.add_argument('--frames', type=int, default=24)
     ap.add_argument('--scale', type=float, default=0.35, help='render at this fraction')
     ap.add_argument('--out', required=True)
@@ -98,7 +101,7 @@ def main():
     I = np.clip(inten.astype(np.float32) / max(np.percentile(inten, 99), 1), 0, 1)
     print(f'  map {len(P):,} points', flush=True)
 
-    t, k, q = load_keyframe_poses(f'liosam/{a.run}_gps/transformations.pcd')
+    t, k, q = load_keyframe_poses(hudson_paths.trajectory(a.run))
     rows = list(csv.DictReader(open(os.path.join(WORK, a.run, 'frames.csv'))))
     sel = rows[::max(1, len(rows) // a.frames)][:a.frames]
     W = int(1280 * a.scale); H = int(720 * a.scale)

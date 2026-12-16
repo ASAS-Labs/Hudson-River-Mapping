@@ -2,12 +2,14 @@
 """Render the scan projected into its photo at given azimuths, for visual check."""
 import argparse, json, os, sys
 import numpy as np, cv2
-sys.path.insert(0, '/home/asas_labs/hudson/present')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H
+sys.path.insert(0, H.DATA)
 import calib_io as C
 from azimuth_sweep2 import R_az
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--dir', default='/home/asas_labs/hudson/present/pairs2_run2')
+ap.add_argument('--dir', default=f'{H.DATA}/pairs2_run2')
 ap.add_argument('--idx', type=int, default=3)
 ap.add_argument('--az', default='150,180,210')
 ap.add_argument('--out', default='render_az.png')

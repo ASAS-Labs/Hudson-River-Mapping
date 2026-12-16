@@ -25,11 +25,13 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, '/home/asas_labs/hudson')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hudson_paths as H                         # noqa: E402
+sys.path.insert(0, H.ROOT)
 from rerender import load_keyframe_poses          # noqa: E402
 from scipy.spatial.transform import Rotation      # noqa: E402
 
-WORK = os.path.expanduser('~/hudson/present/splat')
+WORK = os.path.join(H.DATA, 'splat')
 
 
 def umeyama(src, dst):
@@ -65,7 +67,7 @@ def main():
 
     traj = {}
     for run in ('run1', 'run2'):
-        t, k, q = load_keyframe_poses(f'liosam/{run}_gps/transformations.pcd')
+        t, k, q = load_keyframe_poses(H.trajectory(run))
         traj[run] = (t, k, q)
 
     cam_c, lid_c, names = [], [], []
